@@ -9,8 +9,8 @@
 <meta property="og:title" content="Radar Normativo: da norma ao plano de ação">
 <meta property="og:description" content="Localize obrigações, prazos e áreas responsáveis em um normativo. Roda no seu navegador, sem IA.">
 <!-- Troque SEU-USUARIO pelo seu usuário do GitHub -->
-<meta property="og:url" content="https://lucianesenaabr-prog.github.io/radar-normativo/">
-<meta property="og:image" content="https://lucianesenaabr-prog.github.io/radar-normativo/capa.png">
+<meta property="og:url" content="https://SEU-USUARIO.github.io/radar-normativo/">
+<meta property="og:image" content="https://SEU-USUARIO.github.io/radar-normativo/capa.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..800&family=JetBrains+Mono:wght@400;700&display=swap">
@@ -102,6 +102,9 @@ td{padding:12px 10px;border-top:1px solid var(--line);vertical-align:top;overflo
 tbody tr:hover{background:#0f1a55}
 td.txt{font-size:14.5px;line-height:1.55;color:#e6e9ff}
 td [contenteditable]{border-radius:4px;border-bottom:1px dashed #5666c4;min-height:1.5em}
+th.m1{width:17%}th.m2{width:45%}th.m3{width:38%}
+.acao{white-space:pre-wrap;line-height:1.6}
+td .pill{display:inline-block;font-weight:700}
 td small{display:block;color:var(--muted);font-size:11.5px;margin-top:5px;line-height:1.4}
 td select{display:block;width:100%;padding:6px 4px;font-size:12.5px;margin-bottom:6px}
 .tipo{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;background:rgba(143,194,255,.16);color:var(--sky)}
@@ -209,8 +212,8 @@ footer .in{padding-top:24px;padding-bottom:28px}
 
 <script>
 /* ===== Personalize aqui ===== */
-const AUTOR="Luciane Sena";      // ex.: "Maria Souza"
-const LINKEDIN="https://www.linkedin.com/in/luciane-sena-61a923134/";   // ex.: "https://www.linkedin.com/in/seu-perfil"
+const AUTOR="";      // ex.: "Maria Souza"
+const LINKEDIN="";   // ex.: "https://www.linkedin.com/in/seu-perfil"
 /* ============================ */
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -591,15 +594,17 @@ function body(){
 }
 $("#ra").addEventListener("input",e=>{const d=e.target.dataset;if(!d.k)return;const el=e.target;S.rows[d.i][d.k]=el.tagName==="SELECT"?el.value:el.textContent;if(d.k==="crit")el.className=el.value.toLowerCase();stats()});
 $("#ra").addEventListener("click",e=>{const i=e.target.dataset.del;if(i!==undefined){S.rows.splice(+i,1);if(S.rows.length)body();else render()}});
-function toCsv(){
+function toCsv(cols,rows){
   const q=v=>{v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
-  const cols=[["Tipo","tipo"],["Trecho da norma","texto"],["Prazo","prazo"],["Vigência","vig"],["Base da vigência","vignota"],["Como fazer","como"],["Área sugerida","area"],["Criticidade","crit"],...(S.pol?[["Termos na política interna","cob"]]:[]),["Origem","origem"]];
-  return [cols.map(c=>q(c[0])).join(";"),...S.rows.map(r=>cols.map(c=>q(r[c[1]])).join(";"))].join("\r\n");
+  return [cols.map(c=>q(c[0])).join(";"),...rows.map(r=>cols.map(c=>q(r[c[1]])).join(";"))].join("\r\n");
+}
+function baixar(cols,rows,nome){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["﻿"+toCsv(cols,rows)],{type:"text/csv;charset=utf-8"}));
+  a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function exportCsv(){
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob(["﻿"+toCsv()],{type:"text/csv;charset=utf-8"}));
-  a.download="radar-normativo.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  baixar([["Tipo","tipo"],["Trecho da norma","texto"],["Prazo","prazo"],["Vigência","vig"],["Base da vigência","vignota"],["Como fazer","como"],["Área sugerida","area"],["Criticidade","crit"],...(S.pol?[["Termos na política interna","cob"]]:[]),["Origem","origem"]],S.rows,"radar-normativo.csv");
 }
 $("#go").onclick=()=>analyze(false);
 $("#demo").onclick=async()=>{tab("a");await analyze(true);$("#sa").scrollIntoView()};
@@ -629,22 +634,82 @@ function compare(A,B){
   for(const[k,v]of b){const hit=[k,...a.keys()].find(o=>a.has(o)&&!usedA.has(o)&&corpo(a.get(o))===corpo(v));if(hit){usedA.add(hit);usedB.add(k);if(hit!==k)out.push({tipo:"Renumerado",ref:hit+" passou a "+k,html:esc(v),texto:v})}}
   for(const[k,v]of b)if(!usedB.has(k)&&a.has(k)&&!usedA.has(k)&&sim(corpo(a.get(k)),corpo(v))>=.2){pairs.push([k,k]);usedA.add(k);usedB.add(k)}
   for(const[k,v]of b){if(usedB.has(k))continue;let best=null,s=.55;for(const[o,t]of a){if(usedA.has(o))continue;const c=sim(corpo(t),corpo(v));if(c>s){s=c;best=o}}if(best){pairs.push([best,k]);usedA.add(best);usedB.add(k)}}
-  for(const[o,k]of pairs)out.push({tipo:"Alterado",ref:o===k?k:o+" passou a "+k,html:diff(corpo(a.get(o)),corpo(b.get(k))),texto:b.get(k)});
+  for(const[o,k]of pairs)out.push({tipo:"Alterado",ref:o===k?k:o+" passou a "+k,html:diff(corpo(a.get(o)),corpo(b.get(k))),texto:b.get(k),antes:a.get(o)});
   for(const[k,v]of b)if(!usedB.has(k))out.push({tipo:"Incluído",ref:k,html:"<ins>"+esc(v)+"</ins>",texto:v});
   for(const[k,v]of a)if(!usedA.has(k))out.push({tipo:"Removido",ref:k,html:"<del>"+esc(v)+"</del>",texto:v});
   const num=r=>parseFloat((r.ref.match(/[\d.]+/)||["0"])[0].replace(/\./g,""));
   return out.sort((p,q)=>num(p)-num(q));
 }
+/* ----- o que alterar: ação objetiva para cada mudança ----- */
+const curto=(t,n=220)=>t.length>n?t.slice(0,n).replace(/\s+\S*$/,"")+"…":t;
+const limpo=t=>norm(t).replace(/[^a-z0-9§]/g,"");
+/* trechos trocados, com algumas palavras de contexto; mudanças vizinhas viram uma só */
+function trocas(a,b){
+  const x=a.split(" "),y=b.split(" ");
+  if(x.length*y.length>4e6)return null;
+  const L=Array.from({length:x.length+1},()=>new Uint16Array(y.length+1));
+  for(let i=x.length-1;i>=0;i--)for(let j=y.length-1;j>=0;j--)L[i][j]=x[i]===y[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const g=[];let i=0,j=0,c=null,mudou=0;
+  while(i<x.length||j<y.length){
+    if(i<x.length&&j<y.length&&x[i]===y[j]){i++;j++;continue}
+    if(!c||i-c.i1>2){c={i0:i,j0:j,i1:i,j1:j};g.push(c)}
+    if(j>=y.length||(i<x.length&&L[i+1][j]>=L[i][j+1]))i++;else{j++;mudou++}
+    c.i1=i;c.j1=j;
+  }
+  const trecho=(v,de,ate)=>v.slice(de,ate).join(" ").replace(/[.;:,]+$/,"");
+  const lista=g.filter(c=>limpo(x.slice(c.i0,c.i1).join(""))!==limpo(y.slice(c.j0,c.j1).join(""))).map(c=>{
+    const antes=Math.min(3,c.i0,c.j0),depois=Math.max(0,Math.min(2,x.length-c.i1,y.length-c.j1));
+    return{de:trecho(x,c.i0-antes,c.i1+depois),para:trecho(y,c.j0-antes,c.j1+depois),saiu:c.i1>c.i0,entrou:c.j1>c.j0};
+  });
+  lista.reescrito=mudou/y.length>.6;
+  return lista;
+}
+function acoes(x){
+  const novo=norm(x.texto),velho=norm(x.antes||""),pn=prazos(x.texto),pv=prazos(x.antes||"");
+  if(x.tipo==="Renumerado")return["Atualizar as referências internas: "+x.ref+". O texto não mudou."];
+  if(x.tipo==="Removido")return["Retirar dos controles e documentos a regra: “"+curto(corpo(x.texto))+"”","Antes, confirmar se ela não passou para outro artigo."];
+  if(x.tipo==="Incluído"){
+    const regra=VEDA.test(novo)||OBRIGA.test(novo);
+    return[(VEDA.test(novo)?"Bloquear a conduta agora vedada: ":regra?"Implementar a nova exigência: ":"Avaliar o impacto do novo artigo: ")+"“"+curto(corpo(x.texto))+"”",...(pn?["Prazo a cumprir: "+pn+"."]:[]),...(regra?[comoDe(novo)]:[])];
+  }
+  const out=[];
+  if(pn!==pv)out.push(pv&&pn?"Mudar o prazo de “"+pv+"” para “"+pn+"”.":pn?"Incluir o novo prazo: “"+pn+"”.":"Retirar o prazo “"+pv+"”.");
+  if(VEDA.test(novo)&&!VEDA.test(velho))out.push("Passou a conter vedação: criar bloqueio ou controle preventivo.");
+  else if(!VEDA.test(novo)&&VEDA.test(velho))out.push("A vedação saiu do texto: revisar o bloqueio existente.");
+  else if(OBRIGA.test(velho)&&!OBRIGA.test(novo))out.push("A linguagem de obrigação saiu do texto: confirmar se o dever continua.");
+  else if(!OBRIGA.test(velho)&&OBRIGA.test(novo))out.push("Passou a conter obrigação: definir responsável e controle.");
+  const t=trocas(corpo(x.antes),corpo(x.texto));
+  if(!t||t.reescrito)out.push("Redação reescrita. Adequar ao novo texto: “"+curto(corpo(x.texto))+"”");
+  else{
+    /* não repete a troca que a linha do prazo já descreve */
+    const resto=t.filter(c=>!(pv&&pn&&pv!==pn&&pv.includes(c.de)&&pn.includes(c.para)));
+    for(const c of resto.slice(0,4))out.push(c.saiu&&c.entrou?"Trocar “"+curto(c.de,140)+"” por “"+curto(c.para,140)+"”.":c.entrou?"Acrescentar: “"+curto(c.para,160)+"”.":"Excluir: de “"+curto(c.de,140)+"” para “"+curto(c.para,140)+"”.");
+    if(resto.length>4)out.push("Há mais "+(resto.length-4)+" ajuste(s) marcados no texto comparado.");
+  }
+  return out.length?out:["Somente pontuação ou formatação: nenhuma alteração necessária."];
+}
+let CMP=[];
+function tabelaComparada(){
+  $("#rc").innerHTML='<div class="filters"><button class="btn" id="expC">Baixar comparativo (CSV)</button><span class="note" style="margin:0">A coluna “O que alterar” é uma sugestão automática. Edite antes de exportar.</span></div><div class="wrap"><table class="cmp"><thead><tr><th class="m1">Mudança</th><th class="m2">Texto comparado</th><th class="m3">O que alterar</th></tr></thead><tbody>'+
+    CMP.map((x,i)=>'<tr><td data-l="Mudança"><span class="pill '+x.tipo+'">'+x.tipo+'</span><span class="orig">'+esc(x.ref)+'</span><span class="orig">Área sugerida: '+x.area+'</span>'+(x.vig?'<span class="orig">Vigência: '+esc(x.vig)+'</span>':'')+'</td><td data-l="Texto comparado" class="txt">'+x.html+'</td><td data-l="O que alterar"><div class="acao" contenteditable="plaintext-only" role="textbox" aria-label="O que alterar em '+esc(x.ref)+'" data-i="'+i+'">'+esc(x.acao)+'</div></td></tr>').join("")+'</tbody></table></div>';
+  $("#expC").onclick=()=>baixar([["Mudança","tipo"],["Artigo","ref"],["Área sugerida","area"],["Vigência","vig"],["Texto anterior","antes"],["Texto atual","atual"],["O que alterar","acao"]],CMP,"radar-comparativo.csv");
+}
+$("#rc").addEventListener("input",e=>{const i=e.target.dataset.i;if(i!==undefined)CMP[i].acao=e.target.innerText.trim()});
 async function runCompare(example){
   const st=$("#sc"),a=$("#fo").files[0],b=$("#fn").files[0];$("#rc").innerHTML="";
   if(!example&&(!a||!b))return msg(st,"Escolha as duas versões.",true);
   msg(st,"Comparando…");
   try{
-    const A=parse(example?txt(EX):await readFile(a,t=>msg(st,"Versão anterior. "+t))),B=parse(example?txt(EX2):await readFile(b,t=>msg(st,"Versão atual. "+t)));
+    const pa=example?txt(EX):await readFile(a,t=>msg(st,"Versão anterior. "+t)),pb=example?txt(EX2):await readFile(b,t=>msg(st,"Versão atual. "+t));
+    const A=parse(pa),B=parse(pb);
     if(!artigos(A).size||!artigos(B).size)return msg(st,"Não identifiquei artigos (“Art. 1º”) em uma das versões.",true);
-    const r=compare(A,B);
-    $("#rc").innerHTML=r.map(x=>'<article class="chg"><h4><span class="pill '+x.tipo+'">'+x.tipo+'</span>'+esc(x.ref)+'<span class="note" style="margin:0">Área sugerida: '+areaDe(norm(x.texto))+'</span></h4><p>'+x.html+'</p></article>').join("");
-    msg(st,r.length?r.length+" diferenças encontradas"+(example?" no exemplo fictício.":"."):"Nenhuma diferença encontrada entre os artigos.");
+    const V=vigencia(B,dataDaNorma(pb));
+    CMP=compare(A,B).map(x=>{
+      const k=x.tipo==="Removido"?null:x.ref.split(" passou a ").pop(),seg=k&&B.find(s=>s.art===k);
+      return{...x,area:areaDe(norm(x.texto)),vig:seg?vigDe(seg,V).d:"",atual:x.tipo==="Removido"?"":x.texto,antes:x.tipo==="Removido"?x.texto:x.antes||"",acao:acoes(x).map(l=>"• "+l).join("\n")};
+    });
+    if(CMP.length)tabelaComparada();
+    msg(st,CMP.length?CMP.length+" diferenças encontradas"+(example?" no exemplo fictício.":"."):"Nenhuma diferença encontrada entre os artigos.");
   }catch(e){msg(st,e.message||"Não foi possível comparar.",true)}
 }
 $("#gc").onclick=()=>runCompare(false);$("#demoC").onclick=()=>runCompare(true);
